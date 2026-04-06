@@ -2,14 +2,35 @@
 
 # project_setup.sh - Tworzenie struktury projektu
 
-# Sprawdzamy, czy podano nazwę projektu
+# Domyślne katalogi
+default_dirs=("src" "tests" "docs" "config")
+skip_readme=false
+
+# Parsowanie argumentów
 if [[ $# -eq 0 ]]; then
-    echo "Użycie: $0 <nazwa_projektu>"
+    echo "Użycie: $0 <nazwa_projektu> [--no-readme] [katalog1 katalog2 ...]"
     exit 1
 fi
 
 project_name="$1"
-base_dirs=("src" "tests" "docs" "config")
+shift
+
+# Parsowanie flag i własnych katalogów
+custom_dirs=()
+for arg in "$@"; do
+    if [[ "$arg" == "--no-readme" ]]; then
+        skip_readme=true
+    else
+        custom_dirs+=("$arg")
+    fi
+done
+
+# Użyj własnych katalogów jeśli podano, w przeciwnym razie użyj domyślnych
+if [[ ${#custom_dirs[@]} -gt 0 ]]; then
+    base_dirs=("${custom_dirs[@]}")
+else
+    base_dirs=("${default_dirs[@]}")
+fi
 
 # Funkcja do bezpiecznego tworzenia katalogu
 create_dir() {
@@ -62,8 +83,12 @@ for dir in "${base_dirs[@]}"; do
     create_dir "$project_name/$dir"
 done
 
-# Tworzenie README
-create_readme "$project_name"
+# Tworzenie README (jeśli nie pominięto)
+if [[ "$skip_readme" == false ]]; then
+    create_readme "$project_name"
+else
+    echo "⏭ Pominięto tworzenie README.md"
+fi
 
 # Inicjalizacja git
 if command -v git &>/dev/null; then
